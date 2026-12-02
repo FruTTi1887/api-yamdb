@@ -17,9 +17,14 @@ class GenreAdmin(admin.ModelAdmin):
 
 @admin.register(Title)
 class TitleAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'year', 'category')
+    list_display = ('id', 'name', 'year', 'category', 'genres_list')
     list_filter = ('category', 'genre')
     search_fields = ('name',)
+    list_editable = ('category',)
+
+    @admin.display(description='Жанры')
+    def genres_list(self, obj):
+        return ', '.join(genre.name for genre in obj.genre.all())
 
 
 @admin.register(Review)
