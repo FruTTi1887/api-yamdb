@@ -2,9 +2,14 @@ from django.contrib.auth import get_user_model
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from api.constants import (
-    NAME_MAX_LENGTH, SCORE_MAX, SCORE_MIN, SLUG_MAX_LENGTH,
+from reviews.constants import (
+    NAME_MAX_LENGTH,
+    SCORE_MAX,
+    SCORE_MIN,
+    SLUG_MAX_LENGTH,
+    COMMENT_STR_PREVIEW_LENGTH,
 )
+from reviews.validators import validate_year
 
 User = get_user_model()
 
@@ -35,7 +40,9 @@ class Genre(AbstractNameSlug):
 
 class Title(models.Model):
     name = models.CharField('Название', max_length=NAME_MAX_LENGTH)
-    year = models.PositiveSmallIntegerField('Год выпуска')
+    year = models.SmallIntegerField(
+        'Год выпуска', validators=[validate_year],
+    )
     description = models.TextField('Описание', blank=True, null=True)
     category = models.ForeignKey(
         Category, on_delete=models.SET_NULL, null=True, blank=True,
@@ -75,7 +82,7 @@ class Review(AbstractTextAuthor):
         'Оценка',
         validators=[
             MinValueValidator(SCORE_MIN),
-            MaxValueValidator(SCORE_MAX)
+            MaxValueValidator(SCORE_MAX),
         ],
     )
 
@@ -104,4 +111,4 @@ class Comment(AbstractTextAuthor):
         default_related_name = 'comments'
 
     def __str__(self):
-        return f'{self.author}: {self.text[:30]}'
+        return f'{self.author}: {self.text[:COMMENT_STR_PREVIEW_LENGTH]}'

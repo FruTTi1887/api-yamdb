@@ -1,24 +1,15 @@
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.validators import UnicodeUsernameValidator
-from django.core.validators import RegexValidator
 from django.db import models
 
-from api.constants import (
-    ADMIN, EMAIL_MAX_LENGTH, MODERATOR, RESERVED_USERNAME,
-    ROLE_CHOICES, ROLE_MAX_LENGTH, USER, USERNAME_MAX_LENGTH,
+from users.constants import (
+    ADMIN, EMAIL_MAX_LENGTH, FIRST_NAME_MAX_LENGTH, LAST_NAME_MAX_LENGTH,
+    MODERATOR, ROLE_CHOICES, ROLE_MAX_LENGTH, USER, USERNAME_MAX_LENGTH,
 )
+from users.validators import validate_not_me
 from .managers import UserManager
 
-
 username_validator = UnicodeUsernameValidator()
-
-
-def validate_not_me(value):
-    if value == RESERVED_USERNAME:
-        raise RegexValidator(
-            message=f'Имя "{RESERVED_USERNAME}" использовать нельзя.'
-        )
-    return value
 
 
 class User(AbstractUser):
@@ -26,20 +17,22 @@ class User(AbstractUser):
         'Имя пользователя',
         max_length=USERNAME_MAX_LENGTH,
         unique=True,
-        validators=[username_validator],
+        validators=[username_validator, validate_not_me],
     )
     email = models.EmailField(
-        'Email',
-        max_length=EMAIL_MAX_LENGTH,
-        unique=True
+        'Email', max_length=EMAIL_MAX_LENGTH, unique=True,
     )
     role = models.CharField(
         'Роль', max_length=ROLE_MAX_LENGTH,
         choices=ROLE_CHOICES, default=USER,
     )
     bio = models.TextField('Биография', blank=True, null=True)
-    first_name = models.CharField('Имя', max_length=150, blank=True)
-    last_name = models.CharField('Фамилия', max_length=150, blank=True)
+    first_name = models.CharField(
+        'Имя', max_length=FIRST_NAME_MAX_LENGTH, blank=True,
+    )
+    last_name = models.CharField(
+        'Фамилия', max_length=LAST_NAME_MAX_LENGTH, blank=True,
+    )
 
     objects = UserManager()
 

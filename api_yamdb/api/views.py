@@ -1,4 +1,6 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
 from django.db.models import Avg
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
@@ -35,15 +37,8 @@ class SignupViewSet(viewsets.GenericViewSet):
         username = serializer.validated_data['username']
         email = serializer.validated_data['email']
         user, _ = User.objects.get_or_create(
-            username=username, defaults={'email': email}
+            username=username, defaults={'email': email},
         )
-        if user.email != email:
-            return Response(
-                {'email': 'Этот email занят другим пользователем.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        from django.core.mail import send_mail
-        from django.contrib.auth.tokens import default_token_generator
         code = default_token_generator.make_token(user)
         send_mail(
             'Код подтверждения YaMDb',
@@ -58,15 +53,7 @@ class SignupViewSet(viewsets.GenericViewSet):
     def get_token(self, request):
         serializer = TokenSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        username = serializer.validated_data['username']
-        code = serializer.validated_data['confirmation_code']
-        user = get_object_or_404(User, username=username)
-        from django.contrib.auth.tokens import default_token_generator
-        if not default_token_generator.check_token(user, code):
-            return Response(
-                {'confirmation_code': 'Неверный код.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        user = serializer.validated_data['user']
         token = AccessToken.for_user(user)
         return Response({'token': str(token)})
 

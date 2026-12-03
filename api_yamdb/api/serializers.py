@@ -1,16 +1,19 @@
 import re
 
 from django.contrib.auth import get_user_model
-from django.db.models import Avg
-from django.utils import timezone
+from django.contrib.auth.tokens import default_token_generator
 from rest_framework import serializers
+from rest_framework.exceptions import NotFound
 
-from api.constants import (RESERVED_USERNAME, USERNAME_MAX_LENGTH)
 from reviews.models import Category, Comment, Genre, Review, Title
+from users.constants import (
+    EMAIL_MAX_LENGTH,
+    RESERVED_USERNAME,
+    USERNAME_MAX_LENGTH,
+    USERNAME_REGEX,
+)
 
 User = get_user_model()
-
-USERNAME_REGEX = r'^[\w.@+-]+\Z'
 
 
 class UsernameValidatorMixin:
@@ -26,20 +29,9 @@ class UsernameValidatorMixin:
         return value
 
 
-class SignupSerializer(serializers.Serializer):
+class SignupSerializer(UsernameValidatorMixin, serializers.Serializer):
     username = serializers.CharField(max_length=USERNAME_MAX_LENGTH)
-    email = serializers.EmailField(max_length=254)
-
-    def validate_username(self, value):
-        if value == RESERVED_USERNAME:
-            raise serializers.ValidationError(
-                f'Имя "{RESERVED_USERNAME}" использовать нельзя.'
-            )
-        if not re.match(USERNAME_REGEX, value):
-            raise serializers.ValidationError(
-                'Недопустимые символы в имени пользователя.'
-            )
-        return value
+    email = serializers.EmailField(max_length=EMAIL_MAX_LENGTH)
 
     def validate(self, data):
         username = data['username']
@@ -60,6 +52,19 @@ class SignupSerializer(serializers.Serializer):
 class TokenSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=USERNAME_MAX_LENGTH)
     confirmation_code = serializers.CharField()
+
+    def validate(self, data):
+        user = User.objects.filter(username=data['username']).first()
+        if user is None:
+            raise NotFound('Пользователь не найден.')
+        if not default_token_generator.check_token(
+            user, data['confirmation_code'],
+        ):
+            raise serializers.ValidationError(
+                {'confirmation_code': 'Неверный код.'}
+            )
+        data['user'] = user
+        return data
 
 
 class UserSerializer(UsernameValidatorMixin, serializers.ModelSerializer):
@@ -118,19 +123,6 @@ class TitleWriteSerializer(serializers.ModelSerializer):
         model = Title
         fields = ('id', 'name', 'year', 'description', 'genre', 'category')
 
-    def validate_year(self, value):
-        if value > timezone.now().year:
-            raise serializers.ValidationError(
-                'Год не может быть в будущем.'
-            )
-        return value
-
-    def to_representation(self, instance):
-        instance = Title.objects.annotate(
-            rating=Avg('reviews__score'),
-        ).filter(pk=instance.pk).first()
-        return TitleReadSerializer(instance, context=self.context).data
-
 
 class ReviewSerializer(serializers.ModelSerializer):
     author = serializers.SlugRelatedField(
@@ -140,7 +132,6 @@ class ReviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = Review
         fields = ('id', 'text', 'author', 'score', 'pub_date')
-        read_only_fields = ('author', 'pub_date')
 
     def validate(self, data):
         request = self.context.get('request')
@@ -163,4 +154,3 @@ class CommentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Comment
         fields = ('id', 'text', 'author', 'pub_date')
-        read_only_fields = ('author', 'pub_date')
