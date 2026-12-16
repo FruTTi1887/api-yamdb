@@ -15,20 +15,24 @@ class Command(BaseCommand):
     help = 'Импорт данных из csv в БД'
 
     def handle(self, *args, **options):
-        self.load_users()
-        self.load_categories()
-        self.load_genres()
-        self.load_titles()
-        self.load_reviews()
-        self.load_comments()
+        loaders = {
+            'users.csv': self.load_users(),
+            'category.csv': self.load_categories(),
+            'genre.csv': self.load_genres(),
+            'titles.csv': self.load_titles(),
+            'review.csv': self.load_reviews(),
+            'comments.csv': self.load_comments(),
+        }
+        for filename, loader in loaders.items():
+            loader(filename)
         self.stdout.write(self.style.SUCCESS('Импорт завершён'))
 
     def _rows(self, name):
         with open(os.path.join(DATA_DIR, name), encoding='utf-8') as f:
             return list(csv.DictReader(f))
 
-    def load_users(self):
-        for row in self._rows('users.csv'):
+    def load_users(self, filename):
+        for row in self._rows(filename):
             User.objects.get_or_create(
                 id=row['id'],
                 defaults={
@@ -38,22 +42,22 @@ class Command(BaseCommand):
                 },
             )
 
-    def load_categories(self):
-        for row in self._rows('category.csv'):
+    def load_categories(self, filename):
+        for row in self._rows(filename):
             Category.objects.get_or_create(
                 id=row['id'],
                 defaults={'name': row['name'], 'slug': row['slug']},
             )
 
-    def load_genres(self):
-        for row in self._rows('genre.csv'):
+    def load_genres(self, filename):
+        for row in self._rows(filename):
             Genre.objects.get_or_create(
                 id=row['id'],
                 defaults={'name': row['name'], 'slug': row['slug']},
             )
 
-    def load_titles(self):
-        for row in self._rows('titles.csv'):
+    def load_titles(self, filename):
+        for row in self._rows(filename):
             title, _ = Title.objects.get_or_create(
                 id=row['id'],
                 defaults={
@@ -66,8 +70,8 @@ class Command(BaseCommand):
             genre_ids = row.get('genre', '').split(',')
             title.genre.set([g for g in genre_ids if g])
 
-    def load_reviews(self):
-        for row in self._rows('review.csv'):
+    def load_reviews(self, filename):
+        for row in self._rows(filename):
             Review.objects.get_or_create(
                 id=row['id'],
                 defaults={
@@ -78,8 +82,8 @@ class Command(BaseCommand):
                 },
             )
 
-    def load_comments(self):
-        for row in self._rows('comments.csv'):
+    def load_comments(self, filename):
+        for row in self._rows(filename):
             Comment.objects.get_or_create(
                 id=row['id'],
                 defaults={

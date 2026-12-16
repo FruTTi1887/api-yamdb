@@ -37,7 +37,7 @@ class SignupViewSet(viewsets.GenericViewSet):
         username = serializer.validated_data['username']
         email = serializer.validated_data['email']
         user, _ = User.objects.get_or_create(
-            username=username, defaults={'email': email},
+            username=username, email=email,
         )
         code = default_token_generator.make_token(user)
         send_mail(
