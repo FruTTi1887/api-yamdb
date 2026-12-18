@@ -10,7 +10,7 @@ REST API для сервиса отзывов на фильмы, книги, м�
 Поиск по названию
 
 Стек:
-Python, Django, DRF, WimpleJWT, SQLite
+Python 3.11, Django 5.2, DRF 3.15, WimpleJWT, SQLite
 
 Запуск:
 
@@ -76,3 +76,6 @@ Authorization: Bearer <token>
     }
   ]
 }
+
+Авторы:
+Багров Владислав Александрович

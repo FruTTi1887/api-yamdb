@@ -16,12 +16,12 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         loaders = {
-            'users.csv': self.load_users(),
-            'category.csv': self.load_categories(),
-            'genre.csv': self.load_genres(),
-            'titles.csv': self.load_titles(),
-            'review.csv': self.load_reviews(),
-            'comments.csv': self.load_comments(),
+            'users.csv': self.load_users,
+            'category.csv': self.load_categories,
+            'genre.csv': self.load_genres,
+            'titles.csv': self.load_titles,
+            'review.csv': self.load_reviews,
+            'comments.csv': self.load_comments,
         }
         for filename, loader in loaders.items():
             loader(filename)
